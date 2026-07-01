@@ -1,0 +1,128 @@
+const { Op } = require('sequelize');
+const { Movie, Genre, Director, Actor, Cinema, Showtime, Room } = require('../models');
+const asyncHandler = require('../utils/asyncHandler');
+const ApiError = require('../utils/ApiError');
+const { getPagination, buildPaginatedResponse } = require('../utils/paginate');
+
+// @desc    Get movies with search, filter (genre/cinema/status), sort & pagination
+// @route   GET /api/movies
+// @access  Public
+const getMovies = asyncHandler(async (req, res) => {
+  const { search, genreId, cinemaId, status, sortBy = 'created_at', order = 'DESC' } = req.query;
+  const { page, limit, offset } = getPagination(req.query);
+
+  const where = {};
+  if (search) where.title = { [Op.like]: `%${search}%` };
+  if (genreId) where.genre_id = genreId;
+  if (status) where.status = status;
+
+  const allowedSortFields = ['created_at', 'title', 'release_date', 'duration'];
+  const sortField = allowedSortFields.includes(sortBy) ? sortBy : 'created_at';
+  const sortOrder = order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+  const include = [
+    { model: Genre, attributes: ['id', 'name'] },
+    { model: Director, attributes: ['id', 'name'] },
+  ];
+
+  // Filtering by cinema requires joining through showtimes -> rooms -> cinema
+  if (cinemaId) {
+    include.push({
+      model: Showtime,
+      attributes: [],
+      required: true,
+      include: [{ model: Room, attributes: [], where: { cinema_id: cinemaId }, required: true }],
+    });
+  }
+
+  const { rows, count } = await Movie.findAndCountAll({
+    where,
+    include,
+    order: [[sortField, sortOrder]],
+    limit,
+    offset,
+    distinct: true,
+  });
+
+  res.json({ success: true, ...buildPaginatedResponse(rows, count, page, limit) });
+});
+
+// @desc    Get single movie detail (with genre, director, actors)
+// @route   GET /api/movies/:id
+// @access  Public
+const getMovieById = asyncHandler(async (req, res) => {
+  const movie = await Movie.findByPk(req.params.id, {
+    include: [
+      { model: Genre, attributes: ['id', 'name'] },
+      { model: Director, attributes: ['id', 'name', 'photo'] },
+      { model: Actor, attributes: ['id', 'name', 'photo'], through: { attributes: [] } },
+    ],
+  });
+
+  if (!movie) throw new ApiError(404, 'Movie not found');
+  res.json({ success: true, data: movie });
+});
+
+// @desc    Create a new movie
+// @route   POST /api/movies
+// @access  Private/Admin
+const createMovie = asyncHandler(async (req, res) => {
+  const { title, description, duration, trailer, release_date, status, genre_id, director_id, language, age_rating, actorIds } = req.body;
+
+  const movie = await Movie.create({
+    title,
+    description,
+    duration,
+    trailer,
+    release_date,
+    status,
+    genre_id: genre_id || null,
+    director_id: director_id || null,
+    language,
+    age_rating,
+    poster: req.file ? `/uploads/${req.file.filename}` : null,
+  });
+
+  if (actorIds) {
+    const ids = Array.isArray(actorIds) ? actorIds : JSON.parse(actorIds);
+    await movie.setActors(ids);
+  }
+
+  res.status(201).json({ success: true, message: 'Movie created', data: movie });
+});
+
+// @desc    Update a movie
+// @route   PUT /api/movies/:id
+// @access  Private/Admin
+const updateMovie = asyncHandler(async (req, res) => {
+  const movie = await Movie.findByPk(req.params.id);
+  if (!movie) throw new ApiError(404, 'Movie not found');
+
+  const fields = ['title', 'description', 'duration', 'trailer', 'release_date', 'status', 'genre_id', 'director_id', 'language', 'age_rating'];
+  fields.forEach((field) => {
+    if (req.body[field] !== undefined) movie[field] = req.body[field];
+  });
+
+  if (req.file) movie.poster = `/uploads/${req.file.filename}`;
+  await movie.save();
+
+  if (req.body.actorIds) {
+    const ids = Array.isArray(req.body.actorIds) ? req.body.actorIds : JSON.parse(req.body.actorIds);
+    await movie.setActors(ids);
+  }
+
+  res.json({ success: true, message: 'Movie updated', data: movie });
+});
+
+// @desc    Delete a movie
+// @route   DELETE /api/movies/:id
+// @access  Private/Admin
+const deleteMovie = asyncHandler(async (req, res) => {
+  const movie = await Movie.findByPk(req.params.id);
+  if (!movie) throw new ApiError(404, 'Movie not found');
+
+  await movie.destroy();
+  res.json({ success: true, message: 'Movie deleted' });
+});
+
+module.exports = { getMovies, getMovieById, createMovie, updateMovie, deleteMovie };
