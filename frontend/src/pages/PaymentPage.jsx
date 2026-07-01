@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
@@ -15,11 +15,18 @@ const PaymentPage = () => {
   const navigate = useNavigate();
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [loading, setLoading] = useState(false);
+  // Guards the redirect-on-empty-state effect below from firing after a
+  // successful payment, since clearBooking() empties the same state we
+  // use to detect an invalid/direct visit to this page.
+  const paymentCompletedRef = useRef(false);
 
-  if (!showtime || selectedSeats.length === 0) {
-    navigate('/movies');
-    return null;
-  }
+  useEffect(() => {
+    if (!paymentCompletedRef.current && (!showtime || selectedSeats.length === 0)) {
+      navigate('/movies');
+    }
+  }, [showtime, selectedSeats, navigate]);
+
+  if (!showtime || selectedSeats.length === 0) return null;
 
   const totalPrice = selectedSeats.length * Number(showtime.price);
 
@@ -31,6 +38,7 @@ const PaymentPage = () => {
         seatIds: selectedSeats.map((s) => s.id),
       });
       toast.success('Thanh toán thành công! Vé đã được đặt.');
+      paymentCompletedRef.current = true;
       dispatch(clearBooking());
       navigate('/bookings/history');
     } catch (err) {

@@ -47,8 +47,10 @@ Webdatvexemphim/
 1. Mở MySQL và tạo database bằng script có sẵn:
 
    ```bash
-   mysql -u root -p < database/movie_ticket.sql
+   mysql -u root -p --default-character-set=utf8mb4 < database/movie_ticket.sql
    ```
+
+   > Lưu ý: script đã có `SET NAMES utf8mb4;` ở đầu file để tránh lỗi hiển thị sai tiếng Việt (mojibake) khi client MySQL mặc định dùng charset khác (vd. latin1). Vẫn nên thêm cờ `--default-character-set=utf8mb4` cho chắc chắn.
 
    Script này sẽ tạo database `movie_ticket`, toàn bộ bảng (users, movies, genres, actors, directors, cinemas, rooms, seats, showtimes, bookings, booking_details, reviews, comments, favorites, promotions, banners) cùng khóa chính, khóa ngoại, index và dữ liệu mẫu.
 

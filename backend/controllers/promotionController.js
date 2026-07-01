@@ -20,8 +20,8 @@ const createPromotion = asyncHandler(async (req, res) => {
     title,
     description,
     discount,
-    start_date,
-    end_date,
+    start_date: start_date || null,
+    end_date: end_date || null,
     is_active,
     image: req.file ? `/uploads/${req.file.filename}` : null,
   });
@@ -35,8 +35,11 @@ const updatePromotion = asyncHandler(async (req, res) => {
   const promotion = await Promotion.findByPk(req.params.id);
   if (!promotion) throw new ApiError(404, 'Promotion not found');
 
+  const nullableDateFields = ['start_date', 'end_date'];
   ['title', 'description', 'discount', 'start_date', 'end_date', 'is_active'].forEach((field) => {
-    if (req.body[field] !== undefined) promotion[field] = req.body[field];
+    if (req.body[field] !== undefined) {
+      promotion[field] = nullableDateFields.includes(field) && req.body[field] === '' ? null : req.body[field];
+    }
   });
   if (req.file) promotion.image = `/uploads/${req.file.filename}`;
   await promotion.save();

@@ -14,6 +14,7 @@ const Booking = sequelize.define('Booking', {
   promotion_id: { type: DataTypes.INTEGER, allowNull: true },
 }, {
   tableName: 'bookings',
+  createdAt: false,
   updatedAt: false,
   indexes: [{ fields: ['user_id'] }, { fields: ['status'] }],
 });

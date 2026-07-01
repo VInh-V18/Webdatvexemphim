@@ -74,7 +74,7 @@ const createMovie = asyncHandler(async (req, res) => {
     description,
     duration,
     trailer,
-    release_date,
+    release_date: release_date || null,
     status,
     genre_id: genre_id || null,
     director_id: director_id || null,
@@ -98,9 +98,15 @@ const updateMovie = asyncHandler(async (req, res) => {
   const movie = await Movie.findByPk(req.params.id);
   if (!movie) throw new ApiError(404, 'Movie not found');
 
+  // Fields whose column is nullable but not a plain string: an empty string
+  // from a form must become NULL, otherwise MySQL rejects it as an invalid
+  // date/integer value.
+  const nullableFields = ['release_date', 'genre_id', 'director_id'];
   const fields = ['title', 'description', 'duration', 'trailer', 'release_date', 'status', 'genre_id', 'director_id', 'language', 'age_rating'];
   fields.forEach((field) => {
-    if (req.body[field] !== undefined) movie[field] = req.body[field];
+    if (req.body[field] !== undefined) {
+      movie[field] = nullableFields.includes(field) && req.body[field] === '' ? null : req.body[field];
+    }
   });
 
   if (req.file) movie.poster = `/uploads/${req.file.filename}`;

@@ -7,6 +7,11 @@
 -- and can be run directly with: mysql -u root -p < movie_ticket.sql
 -- =====================================================================
 
+-- Force the client/connection charset to utf8mb4 regardless of the MySQL
+-- client's default (many installs default to latin1), otherwise the
+-- Vietnamese seed data below gets mangled (mojibake) on import.
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS movie_ticket
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -270,6 +275,7 @@ INSERT INTO cinemas (name, address, hotline) VALUES
 INSERT INTO rooms (cinema_id, name, total_seats) VALUES
   (1, 'Room 1', 40), (1, 'Room 2', 40), (2, 'Room 1', 60);
 
--- Admin account: email admin@movie.com / password: Admin@123 (bcrypt hash, see backend/utils/hashSeed.js)
+-- Admin account: email admin@movie.com / password: Admin@123
+-- (bcrypt hash of "Admin@123", generated with bcrypt.hash('Admin@123', 10))
 INSERT INTO users (fullname, email, password, role) VALUES
-  ('Administrator', 'admin@movie.com', '$2b$10$CwTycUXWue0Thq9StjUM0uJ8kRIRhVmU5MdSfKhaGpxRXjQAmWkzS', 'admin');
+  ('Administrator', 'admin@movie.com', '$2b$10$k/3/zqqnlWno79BhAN9ONelU8S2rNczmhsAFMYbWp1GMqVymTLfYq', 'admin');
