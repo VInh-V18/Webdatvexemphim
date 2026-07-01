@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Movie, Genre, Director, Actor, Cinema, Showtime, Room } = require('../models');
+const { Movie, Genre, Director, Actor, Showtime, Room } = require('../models');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { getPagination, buildPaginatedResponse } = require('../utils/paginate');
@@ -20,20 +20,23 @@ const getMovies = asyncHandler(async (req, res) => {
   const sortField = allowedSortFields.includes(sortBy) ? sortBy : 'created_at';
   const sortOrder = order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
+  // Filtering by cinema is resolved to a plain list of movie ids first,
+  // rather than joining showtimes -> rooms directly on the paginated query:
+  // combining a nested `required: true` include with LIMIT/OFFSET makes
+  // Sequelize wrap the query in a subquery that drops the showtimes join,
+  // producing an "Unknown column" SQL error.
+  if (cinemaId) {
+    const rooms = await Room.findAll({ where: { cinema_id: cinemaId }, attributes: ['id'] });
+    const roomIds = rooms.map((r) => r.id);
+    const showtimes = await Showtime.findAll({ where: { room_id: roomIds }, attributes: ['movie_id'] });
+    const movieIds = [...new Set(showtimes.map((s) => s.movie_id))];
+    where.id = movieIds.length ? movieIds : -1; // no matches => guaranteed empty result
+  }
+
   const include = [
     { model: Genre, attributes: ['id', 'name'] },
     { model: Director, attributes: ['id', 'name'] },
   ];
-
-  // Filtering by cinema requires joining through showtimes -> rooms -> cinema
-  if (cinemaId) {
-    include.push({
-      model: Showtime,
-      attributes: [],
-      required: true,
-      include: [{ model: Room, attributes: [], where: { cinema_id: cinemaId }, required: true }],
-    });
-  }
 
   const { rows, count } = await Movie.findAndCountAll({
     where,
