@@ -32,6 +32,9 @@ const createBooking = asyncHandler(async (req, res) => {
 
     const seats = await Seat.findAll({ where: { id: seatIds }, transaction: t });
     if (seats.length !== seatIds.length) throw new ApiError(400, 'Invalid seat selection');
+    if (seats.some((seat) => seat.room_id !== showtime.room_id)) {
+      throw new ApiError(400, 'Selected seats do not belong to this showtime\'s room');
+    }
 
     let totalPrice = Number(showtime.price) * seats.length;
 

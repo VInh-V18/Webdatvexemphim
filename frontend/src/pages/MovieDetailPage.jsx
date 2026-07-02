@@ -117,6 +117,15 @@ const MovieDetailPage = () => {
     }
   };
 
+  const handleDeleteComment = async (commentId) => {
+    try {
+      await reviewService.deleteComment(commentId);
+      loadComments();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra');
+    }
+  };
+
   if (loading) return <Loader />;
   if (!movie) return <div className="container py-5">Không tìm thấy phim.</div>;
 
@@ -173,7 +182,7 @@ const MovieDetailPage = () => {
           <ReviewList reviews={reviewData.reviews} average={reviewData.average} total={reviewData.total} onSubmit={handleSubmitReview} />
         </div>
         <div className="col-md-6">
-          <CommentList comments={comments} onSubmit={handleSubmitComment} />
+          <CommentList comments={comments} onSubmit={handleSubmitComment} onDelete={handleDeleteComment} />
         </div>
       </div>
     </div>
