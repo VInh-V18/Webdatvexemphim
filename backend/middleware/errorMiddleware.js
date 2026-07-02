@@ -22,6 +22,10 @@ const errorHandler = (err, req, res, next) => {
   } else if (err.name === 'SequelizeForeignKeyConstraintError') {
     statusCode = 400;
     message = 'Invalid reference to a related record';
+  } else if (err.name === 'MulterError') {
+    // Client-side upload mistakes (oversized file, wrong field name, etc.)
+    // are 400s, not server errors.
+    statusCode = 400;
   }
 
   res.status(statusCode).json({

@@ -3,14 +3,13 @@ const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { getPagination, buildPaginatedResponse } = require('../utils/paginate');
 
-// @desc    Create a booking (simulated payment - marked "paid" immediately)
-// @route   POST /api/bookings
-// @access  Private
-const createBooking = asyncHandler(async (req, res) => {
-  const { showtimeId, seatIds, promotionId } = req.body;
-  const userId = req.user.id;
+const MAX_DEADLOCK_RETRIES = 3;
 
-  const result = await sequelize.transaction(async (t) => {
+const isDeadlockError = (err) =>
+  err.original?.code === 'ER_LOCK_DEADLOCK' || /Deadlock/i.test(err.message || '');
+
+const runBookingTransaction = async (showtimeId, seatIds, userId, promotionId) =>
+  sequelize.transaction(async (t) => {
     const showtime = await Showtime.findByPk(showtimeId, { transaction: t });
     if (!showtime) throw new ApiError(404, 'Showtime not found');
 
@@ -20,11 +19,14 @@ const createBooking = asyncHandler(async (req, res) => {
       throw new ApiError(400, 'Cannot book a showtime that has already started');
     }
 
-    // Lock the relevant seat rows to avoid double-booking under concurrent requests.
+    // Fast-path check; the UNIQUE(showtime_id, seat_id) constraint on
+    // booking_details is the actual source of truth under concurrency
+    // (caught below), since row-locking an empty range here would just
+    // trade this race for InnoDB gap-lock deadlocks between concurrent
+    // bookers of the same seat.
     const alreadyBooked = await BookingDetail.findAll({
       where: { showtime_id: showtimeId, seat_id: seatIds },
       transaction: t,
-      lock: t.LOCK.UPDATE,
     });
     if (alreadyBooked.length > 0) {
       throw new ApiError(409, 'One or more selected seats are already booked');
@@ -57,10 +59,39 @@ const createBooking = asyncHandler(async (req, res) => {
       seat_id: seatId,
       price: showtime.price,
     }));
-    await BookingDetail.bulkCreate(details, { transaction: t });
+
+    try {
+      await BookingDetail.bulkCreate(details, { transaction: t });
+    } catch (err) {
+      if (err.name === 'SequelizeUniqueConstraintError') {
+        throw new ApiError(409, 'One or more selected seats are already booked');
+      }
+      throw err;
+    }
 
     return booking;
   });
+
+// @desc    Create a booking (simulated payment - marked "paid" immediately)
+// @route   POST /api/bookings
+// @access  Private
+const createBooking = asyncHandler(async (req, res) => {
+  const { showtimeId, seatIds, promotionId } = req.body;
+  const userId = req.user.id;
+
+  let result;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      result = await runBookingTransaction(showtimeId, seatIds, userId, promotionId);
+      break;
+    } catch (err) {
+      // Two concurrent bookers of the same seat can deadlock each other in
+      // InnoDB; retrying resolves deterministically (one wins, the other
+      // now sees the seat as booked and gets the proper 409 above).
+      if (isDeadlockError(err) && attempt < MAX_DEADLOCK_RETRIES) continue;
+      throw err;
+    }
+  }
 
   const fullBooking = await Booking.findByPk(result.id, {
     include: [{ model: BookingDetail, as: 'details', include: [Seat] }],
