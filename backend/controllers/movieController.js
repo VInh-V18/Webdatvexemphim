@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Movie, Genre, Director, Actor, Showtime, Room } = require('../models');
+const { Movie, Genre, Director, Actor, Showtime, Room, BookingDetail } = require('../models');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const { getPagination, buildPaginatedResponse } = require('../utils/paginate');
@@ -129,6 +129,16 @@ const updateMovie = asyncHandler(async (req, res) => {
 const deleteMovie = asyncHandler(async (req, res) => {
   const movie = await Movie.findByPk(req.params.id);
   if (!movie) throw new ApiError(404, 'Movie not found');
+
+  // Deleting a movie cascades through its showtimes to booking_details,
+  // which would silently orphan any already-paid bookings.
+  const showtimeIds = (await Showtime.findAll({ where: { movie_id: movie.id }, attributes: ['id'] })).map((s) => s.id);
+  if (showtimeIds.length > 0) {
+    const existingBookings = await BookingDetail.count({ where: { showtime_id: showtimeIds } });
+    if (existingBookings > 0) {
+      throw new ApiError(409, 'Cannot delete a movie that has showtimes with existing bookings');
+    }
+  }
 
   await movie.destroy();
   res.json({ success: true, message: 'Movie deleted' });
