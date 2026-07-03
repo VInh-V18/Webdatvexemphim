@@ -3,7 +3,7 @@ import api from '../services/api';
 import movieService from '../services/movieService';
 import cinemaService from '../services/cinemaService';
 import BannerSlider from '../components/home/BannerSlider';
-import MovieSection from '../components/home/MovieSection';
+import MovieTabSection from '../components/home/MovieTabSection';
 import CinemaSection from '../components/home/CinemaSection';
 import PromotionSection from '../components/home/PromotionSection';
 import Loader from '../components/common/Loader';
@@ -43,8 +43,7 @@ const HomePage = () => {
   return (
     <div>
       <BannerSlider banners={banners} />
-      <MovieSection title="Phim đang chiếu" movies={nowShowing} seeAllLink="/movies?status=now_showing" />
-      <MovieSection title="Phim sắp chiếu" movies={comingSoon} seeAllLink="/movies?status=coming_soon" />
+      <MovieTabSection nowShowing={nowShowing} comingSoon={comingSoon} />
       <CinemaSection cinemas={cinemas} />
       <PromotionSection promotions={promotions} />
     </div>

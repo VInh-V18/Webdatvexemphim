@@ -5,6 +5,7 @@ import DataTable from '../../components/admin/DataTable';
 import Modal from '../../components/common/Modal';
 import Loader from '../../components/common/Loader';
 import Pagination from '../../components/common/Pagination';
+import { placeholderImage } from '../../utils/placeholder';
 
 const uploadsUrl = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
 const emptyForm = { name: '', bio: '' };
@@ -100,7 +101,7 @@ const AdminDirectorsPage = () => {
             label: 'Ảnh',
             render: (row) => (
               <img
-                src={row.photo ? `${uploadsUrl}${row.photo}` : 'https://via.placeholder.com/50'}
+                src={row.photo ? `${uploadsUrl}${row.photo}` : placeholderImage(50, 50)}
                 alt={row.name}
                 style={{ width: 50, height: 50, objectFit: 'cover', borderRadius: 6 }}
               />

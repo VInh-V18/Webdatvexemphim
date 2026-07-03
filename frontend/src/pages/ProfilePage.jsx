@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import authService from '../services/authService';
 import useAuth from '../hooks/useAuth';
 import { updateUser } from '../redux/slices/authSlice';
+import { placeholderImage } from '../utils/placeholder';
 
 const uploadsUrl = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
 
@@ -77,7 +78,7 @@ const ProfilePage = () => {
           <form onSubmit={handleProfileSubmit}>
             <div className="text-center mb-3">
               <img
-                src={user.avatar ? `${uploadsUrl}${user.avatar}` : 'https://via.placeholder.com/100?text=Avatar'}
+                src={user.avatar ? `${uploadsUrl}${user.avatar}` : placeholderImage(100, 100, 'Avatar')}
                 alt="avatar"
                 className="rounded-circle mb-2"
                 style={{ width: 100, height: 100, objectFit: 'cover' }}

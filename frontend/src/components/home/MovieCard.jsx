@@ -1,15 +1,24 @@
 import { Link } from 'react-router-dom';
+import { placeholderImage } from '../../utils/placeholder';
 
 const uploadsUrl = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
 
-const resolvePoster = (poster) => (poster ? `${uploadsUrl}${poster}` : 'https://via.placeholder.com/300x420?text=No+Poster');
+const resolvePoster = (poster) => (poster ? `${uploadsUrl}${poster}` : placeholderImage(300, 420, 'No Poster'));
 
-// Reusable movie thumbnail used on the home page and movie list.
+// Reusable movie thumbnail used on the home page and movie list, styled
+// after cinema-chain movie tiles: age-rating badge on the poster corner
+// and a "ĐẶT VÉ" call-to-action revealed on hover.
 const MovieCard = ({ movie }) => (
   <Link to={`/movies/${movie.id}`} className="text-decoration-none text-dark">
     <div className="movie-card mb-3">
-      <img src={resolvePoster(movie.poster)} alt={movie.title} className="movie-poster mb-2" />
-      <h6 className="mb-1 text-truncate" title={movie.title}>{movie.title}</h6>
+      <div className="movie-poster-wrap">
+        <img src={resolvePoster(movie.poster)} alt={movie.title} className="movie-poster" />
+        {movie.age_rating && <span className="age-badge">{movie.age_rating}</span>}
+        <div className="movie-poster-overlay">
+          <span className="btn-book-now">Đặt vé</span>
+        </div>
+      </div>
+      <h6 className="mb-1 mt-2 text-truncate" title={movie.title}>{movie.title}</h6>
       <small className="text-muted">{movie.Genre?.name || 'Đang cập nhật'}</small>
     </div>
   </Link>

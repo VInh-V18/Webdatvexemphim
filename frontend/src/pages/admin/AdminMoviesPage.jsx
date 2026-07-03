@@ -6,6 +6,7 @@ import DataTable from '../../components/admin/DataTable';
 import Modal from '../../components/common/Modal';
 import Loader from '../../components/common/Loader';
 import Pagination from '../../components/common/Pagination';
+import { placeholderImage } from '../../utils/placeholder';
 
 const uploadsUrl = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
 
@@ -168,7 +169,7 @@ const AdminMoviesPage = () => {
                 label: 'Poster',
                 render: (row) => (
                   <img
-                    src={row.poster ? `${uploadsUrl}${row.poster}` : 'https://via.placeholder.com/50x70'}
+                    src={row.poster ? `${uploadsUrl}${row.poster}` : placeholderImage(50, 70)}
                     alt={row.title}
                     style={{ width: 50, height: 70, objectFit: 'cover', borderRadius: 4 }}
                   />

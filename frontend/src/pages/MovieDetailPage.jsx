@@ -12,6 +12,7 @@ import ShowtimeSelector from '../components/booking/ShowtimeSelector';
 import ReviewList from '../components/movie/ReviewList';
 import CommentList from '../components/movie/CommentList';
 import Loader from '../components/common/Loader';
+import { placeholderImage } from '../utils/placeholder';
 
 const uploadsUrl = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
 
@@ -136,7 +137,7 @@ const MovieDetailPage = () => {
       <div className="row g-4">
         <div className="col-md-4">
           <img
-            src={movie.poster ? `${uploadsUrl}${movie.poster}` : 'https://via.placeholder.com/400x600?text=No+Poster'}
+            src={movie.poster ? `${uploadsUrl}${movie.poster}` : placeholderImage(400, 600, 'No Poster')}
             className="img-fluid rounded shadow"
             alt={movie.title}
           />

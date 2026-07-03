@@ -24,7 +24,7 @@ const BannerSlider = ({ banners }) => {
               <img
                 src={`${uploadsUrl}${banner.image}`}
                 className="d-block w-100"
-                style={{ maxHeight: 420, objectFit: 'cover' }}
+                style={{ maxHeight: 480, minHeight: 260, objectFit: 'cover' }}
                 alt={banner.title || 'Banner'}
               />
             </a>
