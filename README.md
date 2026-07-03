@@ -1,6 +1,6 @@
 # MovieTix - Website Đặt Vé Xem Phim
 
-Hệ thống đặt vé xem phim trực tuyến full-stack: **ReactJS + Redux Toolkit** (frontend), **Node.js + Express + Sequelize** (backend, mô hình MVC), **MySQL 8** (database). Không sử dụng Docker.
+Hệ thống đặt vé xem phim trực tuyến full-stack: **ReactJS + TypeScript + Redux Toolkit** (frontend), **Node.js + Express + Sequelize** (backend, mô hình MVC), **MySQL 8** (database). Không sử dụng Docker.
 
 ## Kiến trúc thư mục
 
@@ -25,12 +25,13 @@ Webdatvexemphim/
         ├── services/              # axios services gọi API
         ├── redux/                 # Redux Toolkit store + slices (auth, booking)
         ├── hooks/                 # useAuth, useDebounce
-        └── App.jsx
+        ├── types/                 # Shared TypeScript interfaces (models.ts)
+        └── App.tsx
 ```
 
 ## Công nghệ sử dụng
 
-- **Frontend**: ReactJS (Vite), React Router DOM, Axios, Bootstrap 5 + Bootstrap Icons, Redux Toolkit, Chart.js (biểu đồ dashboard), React Toastify.
+- **Frontend**: ReactJS + TypeScript (Vite), React Router DOM, Axios, Bootstrap 5 + Bootstrap Icons, Redux Toolkit, Chart.js (biểu đồ dashboard), React Toastify.
 - **Backend**: Node.js, Express, **Sequelize ORM** (MySQL), JWT, bcrypt, multer, dotenv, cors, helmet, express-rate-limit, express-validator.
 - **Database**: MySQL 8.
 
